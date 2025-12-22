@@ -3,8 +3,6 @@ use std::io::{BufRead, BufReader};
 
 const MAX_POSITION: i32 = 99;
 
-const SECRET_METHOD: u64 = 0x434C49434B;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Direction {
     Left,
@@ -98,38 +96,53 @@ impl From<&str> for Rotation {
     }
 }
 
-fn process(reader: &mut dyn BufRead, method: Option<u64>) -> i32 {
+/// Parse input into a vector of rotations
+fn parse_input(reader: impl BufRead) -> Vec<Rotation> {
+    reader
+        .lines()
+        .filter_map(|line| line.ok())
+        .map(|line| Rotation::from(line.as_str()))
+        .collect()
+}
+
+/// Solve part 1: count how many times the dial lands on 0
+fn solve_part1(rotations: &[Rotation]) -> i32 {
     let mut dial = Dial::new(50, MAX_POSITION);
-    let mut result = 0;
-    for line in reader.lines() {
-        let line = line.expect("could not parse line");
-        let rot = Rotation::from(line.as_str());
-        dial.apply_rotation(&rot);
-        if dial.position() == 0 {
-            result += 1;
-        }
-    }
-    if let Some(method) = method {
-        if method == SECRET_METHOD {
-            result += dial.past_zero();
-        }
-    }
-    result
+    rotations
+        .iter()
+        .filter(|rot| {
+            dial.apply_rotation(rot);
+            dial.position() == 0
+        })
+        .count() as i32
+}
+
+/// Solve part 2: count all times the dial points at 0 (landings + crossings during rotation)
+fn solve_part2(rotations: &[Rotation]) -> i32 {
+    let mut dial = Dial::new(50, MAX_POSITION);
+    let landings = rotations
+        .iter()
+        .filter(|rot| {
+            dial.apply_rotation(rot);
+            dial.position() == 0
+        })
+        .count() as i32;
+
+    landings + dial.past_zero()
 }
 
 fn main() {
     let f = File::open("./input/part_1.txt").expect("file not found");
-    let mut reader = BufReader::new(f);
+    let reader = BufReader::new(f);
 
-    let result = process(&mut reader, None);
+    // Parse once, solve both parts
+    let rotations = parse_input(reader);
 
-    println!("part 1 result: {result}");
+    let part1 = solve_part1(&rotations);
+    let part2 = solve_part2(&rotations);
 
-    let f2 = File::open("./input/part_1.txt").expect("file not found");
-    let mut reader2 = BufReader::new(f2);
-    let result2 = process(&mut reader2, Some(SECRET_METHOD));
-
-    println!("part 2 result: {result2}");
+    println!("part 1 result: {part1}");
+    println!("part 2 result: {part2}");
 }
 
 #[cfg(test)]
@@ -137,7 +150,7 @@ mod tests {
 
     use super::*;
     #[test]
-    fn test_part1_process() {
+    fn test_part1() {
         let input = "L68
 L30
 R48
@@ -148,8 +161,9 @@ L1
 L99
 R14
 L82";
-        let mut reader = BufReader::new(input.as_bytes());
-        assert_eq!(process(&mut reader, None), 3);
+        let reader = BufReader::new(input.as_bytes());
+        let rotations = parse_input(reader);
+        assert_eq!(solve_part1(&rotations), 3);
     }
 
     #[test]
@@ -190,8 +204,9 @@ L1
 L99
 R14
 L82";
-        let mut reader = BufReader::new(input.as_bytes());
-        assert_eq!(process(&mut reader, Some(SECRET_METHOD)), 6);
+        let reader = BufReader::new(input.as_bytes());
+        let rotations = parse_input(reader);
+        assert_eq!(solve_part2(&rotations), 6);
     }
 
     #[test]
@@ -200,15 +215,17 @@ L82";
 L100
 L101
 L1";
-        let mut reader = BufReader::new(input.as_bytes());
-        assert_eq!(process(&mut reader, Some(SECRET_METHOD)), 3);
+        let reader = BufReader::new(input.as_bytes());
+        let rotations = parse_input(reader);
+        assert_eq!(solve_part2(&rotations), 3);
     }
 
     #[test]
     fn test_part2_big_input() {
         let input = "R1000";
-        let mut reader = BufReader::new(input.as_bytes());
-        assert_eq!(process(&mut reader, Some(SECRET_METHOD)), 10);
+        let reader = BufReader::new(input.as_bytes());
+        let rotations = parse_input(reader);
+        assert_eq!(solve_part2(&rotations), 10);
     }
 
     #[test]
