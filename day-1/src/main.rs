@@ -26,6 +26,18 @@ struct Rotation {
     clicks: i32,
 }
 
+impl TryFrom<&str> for Rotation {
+    type Error = String;
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        let (char, num) = value.split_at(1);
+        let direction = Direction::try_from(char)?;
+        let clicks = num
+            .parse::<i32>()
+            .map_err(|_| format!("invalid number: {num}"))?;
+        Ok(Rotation { direction, clicks })
+    }
+}
+
 struct Dial {
     position: i32,
     max_position: i32,
@@ -87,21 +99,12 @@ impl Dial {
     }
 }
 
-impl From<&str> for Rotation {
-    fn from(value: &str) -> Self {
-        let (char, num) = value.split_at(1);
-        let direction = Direction::try_from(char).expect("invalid direction");
-        let clicks = num.parse::<i32>().expect("invalid number");
-        Rotation { direction, clicks }
-    }
-}
-
 /// Parse input into a vector of rotations
 fn parse_input(reader: impl BufRead) -> Vec<Rotation> {
     reader
         .lines()
         .filter_map(|line| line.ok())
-        .map(|line| Rotation::from(line.as_str()))
+        .map(|line| Rotation::try_from(line.as_str()).expect(format!("invalid line: {line}").as_str()))
         .collect()
 }
 
@@ -170,25 +173,25 @@ L82";
     fn test_part1_dial() {
         let mut dial = Dial::new(50, MAX_POSITION);
 
-        dial.apply_rotation(&Rotation::from("L68"));
+        dial.apply_rotation(&Rotation::try_from("L68").expect("invalid rotation"));
         assert_eq!(dial.position(), 82);
-        dial.apply_rotation(&Rotation::from("L30"));
+        dial.apply_rotation(&Rotation::try_from("L30").expect("invalid rotation"));
         assert_eq!(dial.position(), 52);
-        dial.apply_rotation(&Rotation::from("R48"));
+        dial.apply_rotation(&Rotation::try_from("R48").expect("invalid rotation"));
         assert_eq!(dial.position(), 0);
-        dial.apply_rotation(&Rotation::from("L5"));
+        dial.apply_rotation(&Rotation::try_from("L5").expect("invalid rotation"));
         assert_eq!(dial.position(), 95);
-        dial.apply_rotation(&Rotation::from("R60"));
+        dial.apply_rotation(&Rotation::try_from("R60").expect("invalid rotation"));
         assert_eq!(dial.position(), 55);
-        dial.apply_rotation(&Rotation::from("L55"));
+        dial.apply_rotation(&Rotation::try_from("L55").expect("invalid rotation"));
         assert_eq!(dial.position(), 0);
-        dial.apply_rotation(&Rotation::from("L1"));
+        dial.apply_rotation(&Rotation::try_from("L1").expect("invalid rotation"));
         assert_eq!(dial.position(), 99);
-        dial.apply_rotation(&Rotation::from("L99"));
+        dial.apply_rotation(&Rotation::try_from("L99").expect("invalid rotation"));
         assert_eq!(dial.position(), 0);
-        dial.apply_rotation(&Rotation::from("R14"));
+        dial.apply_rotation(&Rotation::try_from("R14").expect("invalid rotation"));
         assert_eq!(dial.position(), 14);
-        dial.apply_rotation(&Rotation::from("L82"));
+        dial.apply_rotation(&Rotation::try_from("L82").expect("invalid rotation"));
         assert_eq!(dial.position(), 32);
     }
 
@@ -232,34 +235,34 @@ L1";
     fn test_part2_dial() {
         let mut dial = Dial::new(50, MAX_POSITION);
 
-        dial.apply_rotation(&Rotation::from("L68"));
+        dial.apply_rotation(&Rotation::try_from("L68").expect("invalid rotation"));
         assert_eq!(dial.position(), 82);
         assert_eq!(dial.past_zero(), 1);
-        dial.apply_rotation(&Rotation::from("L30"));
+        dial.apply_rotation(&Rotation::try_from("L30").expect("invalid rotation"));
         assert_eq!(dial.position(), 52);
         assert_eq!(dial.past_zero(), 1);
-        dial.apply_rotation(&Rotation::from("R48"));
+        dial.apply_rotation(&Rotation::try_from("R48").expect("invalid rotation"));
         assert_eq!(dial.position(), 0);
         assert_eq!(dial.past_zero(), 1);
-        dial.apply_rotation(&Rotation::from("L5"));
+        dial.apply_rotation(&Rotation::try_from("L5").expect("invalid rotation"));
         assert_eq!(dial.position(), 95);
         assert_eq!(dial.past_zero(), 1);
-        dial.apply_rotation(&Rotation::from("R60"));
+        dial.apply_rotation(&Rotation::try_from("R60").expect("invalid rotation"));
         assert_eq!(dial.position(), 55);
         assert_eq!(dial.past_zero(), 2);
-        dial.apply_rotation(&Rotation::from("L55"));
+        dial.apply_rotation(&Rotation::try_from("L55").expect("invalid rotation"));
         assert_eq!(dial.position(), 0);
         assert_eq!(dial.past_zero(), 2);
-        dial.apply_rotation(&Rotation::from("L1"));
+        dial.apply_rotation(&Rotation::try_from("L1").expect("invalid rotation"));
         assert_eq!(dial.position(), 99);
         assert_eq!(dial.past_zero(), 2);
-        dial.apply_rotation(&Rotation::from("L99"));
+        dial.apply_rotation(&Rotation::try_from("L99").expect("invalid rotation"));
         assert_eq!(dial.position(), 0);
         assert_eq!(dial.past_zero(), 2);
-        dial.apply_rotation(&Rotation::from("R14"));
+        dial.apply_rotation(&Rotation::try_from("R14").expect("invalid rotation"));
         assert_eq!(dial.position(), 14);
         assert_eq!(dial.past_zero(), 2);
-        dial.apply_rotation(&Rotation::from("L82"));
+        dial.apply_rotation(&Rotation::try_from("L82").expect("invalid rotation"));
         assert_eq!(dial.position(), 32);
         assert_eq!(dial.past_zero(), 3);
     }
