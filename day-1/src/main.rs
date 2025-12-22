@@ -5,20 +5,24 @@ const MAX_POSITION: i32 = 99;
 
 const SECRET_METHOD: u64 = 0x434C49434B;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Direction {
     Left,
     Right,
 }
 
-impl From<&str> for Direction {
-    fn from(value: &str) -> Self {
+impl TryFrom<&str> for Direction {
+    type Error = String;
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
         match value {
-            "L" => Direction::Left,
-            "R" => Direction::Right,
-            _ => panic!("invalid direction: {value}"),
+            "L" => Ok(Direction::Left),
+            "R" => Ok(Direction::Right),
+            _ => Err(format!("invalid direction: {value}")),
         }
     }
 }
+
+#[derive(Debug, Clone, Copy)]
 struct Rotation {
     direction: Direction,
     clicks: i32,
@@ -27,7 +31,7 @@ struct Rotation {
 struct Dial {
     position: i32,
     max_position: i32,
-    zeroed: i32,
+    zero_crossings: i32,
 }
 
 impl Dial {
@@ -35,7 +39,7 @@ impl Dial {
         Dial {
             position,
             max_position,
-            zeroed: 0,
+            zero_crossings: 0,
         }
     }
 
@@ -49,7 +53,7 @@ impl Dial {
                 } else {
                     0
                 };
-                self.zeroed += clicks_to_zero;
+                self.zero_crossings += clicks_to_zero;
                 self.position -= rotation.clicks % (self.max_position + 1);
             }
             Direction::Right => {
@@ -61,7 +65,7 @@ impl Dial {
                 } else {
                     0
                 };
-                self.zeroed += clicks_to_zero;
+                self.zero_crossings += clicks_to_zero;
                 self.position += rotation.clicks % (self.max_position + 1);
             }
         }
@@ -72,23 +76,23 @@ impl Dial {
             self.position -= self.max_position + 1;
         }
         if self.position == 0 {
-            self.zeroed -= 1;
+            self.zero_crossings -= 1;
         }
     }
 
-    fn get_position(&self) -> i32 {
+    fn position(&self) -> i32 {
         self.position
     }
 
     fn past_zero(&self) -> i32 {
-        self.zeroed
+        self.zero_crossings
     }
 }
 
 impl From<&str> for Rotation {
     fn from(value: &str) -> Self {
         let (char, num) = value.split_at(1);
-        let direction = Direction::from(char);
+        let direction = Direction::try_from(char).expect("invalid direction");
         let clicks = num.parse::<i32>().expect("invalid number");
         Rotation { direction, clicks }
     }
@@ -101,7 +105,7 @@ fn process(reader: &mut dyn BufRead, method: Option<u64>) -> i32 {
         let line = line.expect("could not parse line");
         let rot = Rotation::from(line.as_str());
         dial.apply_rotation(&rot);
-        if dial.get_position() == 0 {
+        if dial.position() == 0 {
             result += 1;
         }
     }
@@ -153,25 +157,25 @@ L82";
         let mut dial = Dial::new(50, MAX_POSITION);
 
         dial.apply_rotation(&Rotation::from("L68"));
-        assert_eq!(dial.get_position(), 82);
+        assert_eq!(dial.position(), 82);
         dial.apply_rotation(&Rotation::from("L30"));
-        assert_eq!(dial.get_position(), 52);
+        assert_eq!(dial.position(), 52);
         dial.apply_rotation(&Rotation::from("R48"));
-        assert_eq!(dial.get_position(), 0);
+        assert_eq!(dial.position(), 0);
         dial.apply_rotation(&Rotation::from("L5"));
-        assert_eq!(dial.get_position(), 95);
+        assert_eq!(dial.position(), 95);
         dial.apply_rotation(&Rotation::from("R60"));
-        assert_eq!(dial.get_position(), 55);
+        assert_eq!(dial.position(), 55);
         dial.apply_rotation(&Rotation::from("L55"));
-        assert_eq!(dial.get_position(), 0);
+        assert_eq!(dial.position(), 0);
         dial.apply_rotation(&Rotation::from("L1"));
-        assert_eq!(dial.get_position(), 99);
+        assert_eq!(dial.position(), 99);
         dial.apply_rotation(&Rotation::from("L99"));
-        assert_eq!(dial.get_position(), 0);
+        assert_eq!(dial.position(), 0);
         dial.apply_rotation(&Rotation::from("R14"));
-        assert_eq!(dial.get_position(), 14);
+        assert_eq!(dial.position(), 14);
         dial.apply_rotation(&Rotation::from("L82"));
-        assert_eq!(dial.get_position(), 32);
+        assert_eq!(dial.position(), 32);
     }
 
     #[test]
@@ -212,34 +216,34 @@ L1";
         let mut dial = Dial::new(50, MAX_POSITION);
 
         dial.apply_rotation(&Rotation::from("L68"));
-        assert_eq!(dial.get_position(), 82);
+        assert_eq!(dial.position(), 82);
         assert_eq!(dial.past_zero(), 1);
         dial.apply_rotation(&Rotation::from("L30"));
-        assert_eq!(dial.get_position(), 52);
+        assert_eq!(dial.position(), 52);
         assert_eq!(dial.past_zero(), 1);
         dial.apply_rotation(&Rotation::from("R48"));
-        assert_eq!(dial.get_position(), 0);
+        assert_eq!(dial.position(), 0);
         assert_eq!(dial.past_zero(), 1);
         dial.apply_rotation(&Rotation::from("L5"));
-        assert_eq!(dial.get_position(), 95);
+        assert_eq!(dial.position(), 95);
         assert_eq!(dial.past_zero(), 1);
         dial.apply_rotation(&Rotation::from("R60"));
-        assert_eq!(dial.get_position(), 55);
+        assert_eq!(dial.position(), 55);
         assert_eq!(dial.past_zero(), 2);
         dial.apply_rotation(&Rotation::from("L55"));
-        assert_eq!(dial.get_position(), 0);
+        assert_eq!(dial.position(), 0);
         assert_eq!(dial.past_zero(), 2);
         dial.apply_rotation(&Rotation::from("L1"));
-        assert_eq!(dial.get_position(), 99);
+        assert_eq!(dial.position(), 99);
         assert_eq!(dial.past_zero(), 2);
         dial.apply_rotation(&Rotation::from("L99"));
-        assert_eq!(dial.get_position(), 0);
+        assert_eq!(dial.position(), 0);
         assert_eq!(dial.past_zero(), 2);
         dial.apply_rotation(&Rotation::from("R14"));
-        assert_eq!(dial.get_position(), 14);
+        assert_eq!(dial.position(), 14);
         assert_eq!(dial.past_zero(), 2);
         dial.apply_rotation(&Rotation::from("L82"));
-        assert_eq!(dial.get_position(), 32);
+        assert_eq!(dial.position(), 32);
         assert_eq!(dial.past_zero(), 3);
     }
 }
