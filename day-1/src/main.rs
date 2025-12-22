@@ -40,12 +40,28 @@ impl Dial {
     }
 
     fn apply_rotation(&mut self, rotation: &Rotation) {
-        self.zeroed += (rotation.clicks + self.position) / (self.max_position + 1);
         match rotation.direction {
             Direction::Left => {
+                let clicks_to_zero = if self.position == 0 {
+                    rotation.clicks / (self.max_position + 1)
+                } else if rotation.clicks >= self.position {
+                    (rotation.clicks - self.position) / (self.max_position + 1) + 1
+                } else {
+                    0
+                };
+                self.zeroed += clicks_to_zero;
                 self.position -= rotation.clicks % (self.max_position + 1);
             }
             Direction::Right => {
+                let distance_to_zero = (self.max_position + 1 - self.position) % (self.max_position + 1);
+                let clicks_to_zero = if distance_to_zero == 0 {
+                    rotation.clicks / (self.max_position + 1)
+                } else if rotation.clicks >= distance_to_zero {
+                    (rotation.clicks - distance_to_zero) / (self.max_position + 1) + 1
+                } else {
+                    0
+                };
+                self.zeroed += clicks_to_zero;
                 self.position += rotation.clicks % (self.max_position + 1);
             }
         }
@@ -98,14 +114,14 @@ fn process(reader: &mut dyn BufRead, method: Option<u64>) -> i32 {
 }
 
 fn main() {
-    let f = File::open("../input/p1").expect("file not found");
+    let f = File::open("./input/part_1.txt").expect("file not found");
     let mut reader = BufReader::new(f);
 
     let result = process(&mut reader, None);
 
     println!("part 1 result: {result}");
 
-    let f2 = File::open("../input/p1").expect("file not found");
+    let f2 = File::open("./input/part_1.txt").expect("file not found");
     let mut reader2 = BufReader::new(f2);
     let result2 = process(&mut reader2, Some(SECRET_METHOD));
 
@@ -117,7 +133,7 @@ mod tests {
 
     use super::*;
     #[test]
-    fn test_part1() {
+    fn test_part1_process() {
         let input = "L68
 L30
 R48
@@ -130,6 +146,32 @@ R14
 L82";
         let mut reader = BufReader::new(input.as_bytes());
         assert_eq!(process(&mut reader, None), 3);
+    }
+
+    #[test]
+    fn test_part1_dial() {
+        let mut dial = Dial::new(50, MAX_POSITION);
+
+        dial.apply_rotation(&Rotation::from("L68"));
+        assert_eq!(dial.get_position(), 82);
+        dial.apply_rotation(&Rotation::from("L30"));
+        assert_eq!(dial.get_position(), 52);
+        dial.apply_rotation(&Rotation::from("R48"));
+        assert_eq!(dial.get_position(), 0);
+        dial.apply_rotation(&Rotation::from("L5"));
+        assert_eq!(dial.get_position(), 95);
+        dial.apply_rotation(&Rotation::from("R60"));
+        assert_eq!(dial.get_position(), 55);
+        dial.apply_rotation(&Rotation::from("L55"));
+        assert_eq!(dial.get_position(), 0);
+        dial.apply_rotation(&Rotation::from("L1"));
+        assert_eq!(dial.get_position(), 99);
+        dial.apply_rotation(&Rotation::from("L99"));
+        assert_eq!(dial.get_position(), 0);
+        dial.apply_rotation(&Rotation::from("R14"));
+        assert_eq!(dial.get_position(), 14);
+        dial.apply_rotation(&Rotation::from("L82"));
+        assert_eq!(dial.get_position(), 32);
     }
 
     #[test]
@@ -149,9 +191,55 @@ L82";
     }
 
     #[test]
+    fn test_part2_additional() {
+        let input = "L50
+L100
+L101
+L1";
+        let mut reader = BufReader::new(input.as_bytes());
+        assert_eq!(process(&mut reader, Some(SECRET_METHOD)), 3);
+    }
+
+    #[test]
     fn test_part2_big_input() {
         let input = "R1000";
         let mut reader = BufReader::new(input.as_bytes());
         assert_eq!(process(&mut reader, Some(SECRET_METHOD)), 10);
+    }
+
+    #[test]
+    fn test_part2_dial() {
+        let mut dial = Dial::new(50, MAX_POSITION);
+
+        dial.apply_rotation(&Rotation::from("L68"));
+        assert_eq!(dial.get_position(), 82);
+        assert_eq!(dial.past_zero(), 1);
+        dial.apply_rotation(&Rotation::from("L30"));
+        assert_eq!(dial.get_position(), 52);
+        assert_eq!(dial.past_zero(), 1);
+        dial.apply_rotation(&Rotation::from("R48"));
+        assert_eq!(dial.get_position(), 0);
+        assert_eq!(dial.past_zero(), 1);
+        dial.apply_rotation(&Rotation::from("L5"));
+        assert_eq!(dial.get_position(), 95);
+        assert_eq!(dial.past_zero(), 1);
+        dial.apply_rotation(&Rotation::from("R60"));
+        assert_eq!(dial.get_position(), 55);
+        assert_eq!(dial.past_zero(), 2);
+        dial.apply_rotation(&Rotation::from("L55"));
+        assert_eq!(dial.get_position(), 0);
+        assert_eq!(dial.past_zero(), 2);
+        dial.apply_rotation(&Rotation::from("L1"));
+        assert_eq!(dial.get_position(), 99);
+        assert_eq!(dial.past_zero(), 2);
+        dial.apply_rotation(&Rotation::from("L99"));
+        assert_eq!(dial.get_position(), 0);
+        assert_eq!(dial.past_zero(), 2);
+        dial.apply_rotation(&Rotation::from("R14"));
+        assert_eq!(dial.get_position(), 14);
+        assert_eq!(dial.past_zero(), 2);
+        dial.apply_rotation(&Rotation::from("L82"));
+        assert_eq!(dial.get_position(), 32);
+        assert_eq!(dial.past_zero(), 3);
     }
 }
